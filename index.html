@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOP封装工艺流程详解</title>
+    <script src="https://cdn.tailwindcss.com">
+    </script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#0FC6C2',
+                        dark: '#1D2939',
+                        light: '#F9FAFB',
+                        accent: '#7B61FF',
+                        chip: '#374151',
+                        leadframe: '#8B8B9E',
+                        goldWire: '#D4A017',
+                        moldDark: '#1a1a2e',
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.8s ease-in-out',
+                        'slide-up': 'slideUp 0.6s ease-out',
+                        'float': 'float 4s ease-in-out infinite',
+                        'draw-wire': 'drawWire 1.2s ease-in-out forwards',
+                        'scale-in': 'scaleIn 0.8s ease-out forwards',
+                        'pin-form': 'pinForm 0.8s ease-out forwards',
+                        'press-stroke': 'pressStroke 2.5s ease-in-out infinite',
+                        'saw-h': 'sawHorizontal 3s ease-in-out infinite',
+                        'saw-v': 'sawVertical 3.5s ease-in-out infinite',
+                        'ping-highlight': 'pingHighlight 2s ease-in-out infinite',
+                        'bend-arrow': 'bendArrow 1.5s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+                        slideUp: { '0%': { transform: 'translateY(20px)', opacity: '0' }, '100%': { transform: 'translateY(0)', opacity: '1' } },
+                        float: { '0%,100%': { transform: 'translateY(0px)' }, '50%': { transform: 'translateY(-8px)' } },
+                        drawWire: { '0%': { strokeDashoffset: '100' }, '100%': { strokeDashoffset: '0' } },
+                        scaleIn: { '0%': { transform: 'scale(0)', opacity: '0' }, '60%': { transform: 'scale(1.04)', opacity: '0.9' }, '100%': { transform: 'scale(1)', opacity: '1' } },
+                        pinForm: { '0%': { strokeDashoffset: '80', opacity: '0' }, '100%': { strokeDashoffset: '0', opacity: '1' } },
+                        pressStroke: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-20px)' } },
+                        sawHorizontal: { '0%,100%': { top: '6%' }, '50%': { top: '90%' } },
+                        sawVertical: { '0%,100%': { left: '6%' }, '50%': { left: '90%' } },
+                        pingHighlight: { '0%,100%': { opacity: '0.5' }, '50%': { opacity: '1' } },
+                        bendArrow: { '0%,100%': { transform: 'rotate(0deg)' }, '50%': { transform: 'rotate(90deg)' } },
+                    }
+                },
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .card-shadow {
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            }
+            .animation-container {
+                position: relative;
+                width: 100%;
+                height: 420px;
+                overflow: hidden;
+            }
+            .package-part {
+                transition: all 0.7s ease-in-out;
+            }
+            .process-step-btn.active {
+                background-color: #165DFF !important;
+                color: white !important;
+                font-weight: 600;
+                box-shadow: 0 2px 8px rgba(22, 93, 255, 0.3);
+            }
+            .gullwing-annotation {
+                animation: pingHighlight 2s ease-in-out infinite;
+            }
+        }
+    </style>
+</head>
+<body class="font-inter bg-gray-50 text-dark scroll-smooth">
+    <!-- 导航栏保持不变 -->
+    <nav class="fixed top-0 w-full bg-white/90 backdrop-blur-md shadow-sm z-50 transition-all duration-300" id="navbar">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-microchip text-primary text-2xl"></i>
+                <h1 class="text-xl font-bold text-primary">SOP封装技术</h1>
+            </div>
+            <div class="hidden md:flex space-x-8">
+                <a href="#overview" class="text-gray-600 hover:text-primary transition-colors font-medium">封装总览</a>
+                <a href="#structure" class="text-gray-600 hover:text-primary transition-colors font-medium">结构组成</a>
+                <a href="#process" class="text-gray-600 hover:text-primary transition-colors font-medium">工艺流程</a>
+                <a href="#advantages" class="text-gray-600 hover:text-primary transition-colors font-medium">技术特点</a>
+            </div>
+            <button class="md:hidden text-gray-600" id="mobile-menu-btn">
+                <i class="fa fa-bars text-xl"></i>
+            </button>
+        </div>
+        <div class="md:hidden hidden bg-white border-t shadow-lg" id="mobile-menu">
+            <div class="flex flex-col px-4 py-2 space-y-2">
+                <a href="#overview" class="text-gray-600 hover:text-primary py-2 transition-colors">封装总览</a>
+                <a href="#structure" class="text-gray-600 hover:text-primary py-2 transition-colors">结构组成</a>
+                <a href="#process" class="text-gray-600 hover:text-primary py-2 transition-colors">工艺流程</a>
+                <a href="#advantages" class="text-gray-600 hover:text-primary py-2 transition-colors">技术特点</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 英雄区域保持不变 -->
+    <header class="pt-24 pb-16 bg-gradient-to-br from-primary/90 to-accent/90 text-white relative overflow-hidden">
+        <div class="absolute inset-0 opacity-10">
+            <div class="absolute top-10 left-10 w-64 h-64 border-2 border-white rounded-full"></div>
+            <div class="absolute bottom-10 right-10 w-48 h-48 border-2 border-white rounded-full"></div>
+        </div>
+        <div class="container mx-auto px-4 relative z-10">
+            <div class="max-w-4xl mx-auto text-center">
+                <h1 class="text-[clamp(2.5rem,5vw,4rem)] font-bold mb-6 text-shadow animate-fade-in">
+                    SOP小外形封装技术
+                </h1>
+                <p class="text-[clamp(1rem,2vw,1.25rem)] mb-4 opacity-90 animate-slide-up">
+                    Small Outline Package — 标志性<span class="font-bold underline decoration-white/50 decoration-2 underline-offset-4">鸥翼引脚</span>表面贴装封装
+                </p>
+                <p class="text-sm opacity-70 mb-8 animate-slide-up">Gull-Wing Lead · 两侧引脚向外伸出后向下弯折，形如海鸥展翅</p>
+                <div class="flex flex-wrap justify-center gap-4 animate-slide-up" style="animation-delay:0.2s">
+                    <a href="#overview" class="bg-white text-primary px-6 py-3 rounded-lg font-medium hover:bg-gray-100 transition-colors shadow-lg">
+                        <i class="fa fa-eye mr-2"></i>查看封装总览
+                    </a>
+                    <a href="#process" class="bg-white/20 backdrop-blur-sm text-white px-6 py-3 rounded-lg font-medium hover:bg-white/30 transition-colors border border-white/30">
+                        <i class="fa fa-play-circle mr-2"></i>工艺流程动画
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 封装总览保持不变 -->
+    <section id="overview" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="max-w-6xl mx-auto">
+                <h2 class="text-[clamp(1.8rem,3vw,2.5rem)] font-bold text-center mb-2 text-dark">
+                    SOP封装总览
+                </h2>
+                <p class="text-center text-gray-500 mb-12 max-w-2xl mx-auto">
+                    小外形封装（Small Outline Package）最显著的特征是两侧<span class="text-primary font-semibold">鸥翼型引脚（Gull-Wing Lead）</span>，引脚从封装体水平伸出后向下弯折，再水平延伸形成焊接面
+                </p>
+
+                <div class="grid md:grid-cols-2 gap-12 items-center">
+                    <div class="order-2 md:order-1">
+                        <h3 class="text-2xl font-semibold mb-4 text-primary">什么是SOP封装？</h3>
+                        <p class="text-gray-700 mb-4 leading-relaxed">
+                            SOP（Small Outline Package）于1968-1969年由飞利浦公司开发，其标志性特征是封装体两侧的<strong class="text-primary">鸥翼型引脚（Gull-Wing Leads）</strong>——引脚从封装体水平伸出后<strong>向下弯折</strong>，再水平延伸，形如海鸥展翅。
+                        </p>
+                        <p class="text-gray-700 mb-6 leading-relaxed">
+                            这种引脚设计使SOP成为<strong>表面贴装技术（SMT）</strong>的理想选择，引脚底部可直接焊接在PCB焊盘上，兼顾电气连接与机械固定。
+                        </p>
+
+                        <div class="grid grid-cols-2 gap-3 mb-6">
+                            <div class="bg-blue-50 p-3 rounded-lg border border-blue-100">
+                                <h4 class="font-semibold text-primary text-sm mb-0.5">引脚数量</h4>
+                                <p class="text-gray-600 text-xs">通常8~44引脚</p>
+                            </div>
+                            <div class="bg-blue-50 p-3 rounded-lg border border-blue-100">
+                                <h4 class="font-semibold text-primary text-sm mb-0.5">引脚间距</h4>
+                                <p class="text-gray-600 text-xs">标准1.27mm / 窄体0.65mm</p>
+                            </div>
+                            <div class="bg-blue-50 p-3 rounded-lg border border-blue-100">
+                                <h4 class="font-semibold text-primary text-sm mb-0.5">封装厚度</h4>
+                                <p class="text-gray-600 text-xs">通常1.0~2.0mm</p>
+                            </div>
+                            <div class="bg-blue-50 p-3 rounded-lg border border-blue-100">
+                                <h4 class="font-semibold text-primary text-sm mb-0.5">引脚类型</h4>
+                                <p class="text-gray-600 text-xs font-medium text-primary">鸥翼型 Gull-Wing</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start space-x-3">
+                            <div class="text-amber-500 mt-0.5"><i class="fa fa-info-circle text-lg"></i></div>
+                            <div>
+                                <h4 class="font-semibold text-amber-700 text-sm mb-1">鸥翼引脚的关键作用</h4>
+                                <p class="text-amber-600 text-xs leading-relaxed">
+                                    引脚弯折结构提供了<strong>应力缓冲</strong>能力，可吸收PCB热胀冷缩产生的机械应力，大幅提高焊点可靠性。这是SOP区别于直插式封装（DIP）的核心特征。
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="order-1 md:order-2 flex justify-center">
+                        <div class="relative w-full max-w-md animate-float" id="sop-overview-model">
+                            <svg viewBox="0 0 500 320" class="w-full h-auto drop-shadow-2xl" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#3a3a52"/>
+                                        <stop offset="25%" stop-color="#25253a"/>
+                                        <stop offset="75%" stop-color="#1a1a2e"/>
+                                        <stop offset="100%" stop-color="#111122"/>
+                                    </linearGradient>
+                                    <linearGradient id="pinGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#d4d4de"/>
+                                        <stop offset="40%" stop-color="#b0b0bc"/>
+                                        <stop offset="100%" stop-color="#888898"/>
+                                    </linearGradient>
+                                    <linearGradient id="pinGradDark" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#b8b8c4"/>
+                                        <stop offset="40%" stop-color="#9696a4"/>
+                                        <stop offset="100%" stop-color="#707080"/>
+                                    </linearGradient>
+                                    <filter id="shadow" x="-5%" y="-5%" width="115%" height="130%">
+                                        <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity="0.25"/>
+                                    </filter>
+                                    <filter id="pinShadow" x="-10%" y="-10%" width="130%" height="140%">
+                                        <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#000" flood-opacity="0.2"/>
+                                    </filter>
+                                </defs>
+                                <rect x="60" y="250" width="380" height="8" fill="#e5e7eb" rx="2" opacity="0.5"/>
+                                <text x="250" y="275" fill="#9ca3af" font-size="11" text-anchor="middle">PCB表面</text>
+                                <rect x="140" y="70" width="220" height="150" rx="6" fill="url(#bodyGrad)" filter="url(#shadow)"/>
+                                <rect x="145" y="74" width="210" height="35" rx="5" fill="white" fill-opacity="0.04"/>
+                                <circle cx="185" cy="100" r="7" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+                                <circle cx="185" cy="100" r="3" fill="rgba(255,255,255,0.25)"/>
+                                <text x="250" y="155" fill="rgba(255,255,255,0.6)" font-size="16" text-anchor="middle" font-family="monospace" font-weight="bold" letter-spacing="2">SOP-16</text>
+                                <text x="250" y="175" fill="rgba(255,255,255,0.25)" font-size="9" text-anchor="middle" font-family="monospace">GULL-WING</text>
+                                <line x1="155" y1="195" x2="345" y2="195" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+                                <!-- 左侧鸥翼引脚 -->
+                                <g filter="url(#pinShadow)"><rect x="80" y="82" width="60" height="8" rx="2" fill="url(#pinGrad)"/><rect x="78" y="82" width="10" height="40" rx="2" fill="url(#pinGradDark)"/><rect x="68" y="118" width="28" height="7" rx="2" fill="url(#pinGrad)"/></g>
+                                <g filter="url(#pinShadow)"><rect x="80" y="98" width="60" height="8" rx="2" fill="url(#pinGrad)"/><rect x="78" y="98" width="10" height="30" rx="2" fill="url(#pinGradDark)"/><rect x="68" y="124" width="28" height="7" rx="2" fill="url(#pinGrad)"/></g>
+                                <g filter="url(#pinShadow)"><rect x="80" y="114" width="60" height="8" rx="2" fill="url(#pinGrad)"/><rect x="78" y="114" width="10" height="22" rx="2" fill="url(#pinGradDark)"/><rect x="68" y="132" width="28" height="7" rx="2" fill="url(#pinGrad)"/></g>
+                                <g filter="url(#pinShadow)"><rect x="80" y="130" width="60" height="8" rx="2" fill="url(#pinGrad)"/><rect x="78" y="130" width="10" height="16" rx="2" fill="url(#pinGradDark)"/><rect x="68" y="142" width="28" height="7" rx="2" fill="url(#pinGrad)"/></g>
+                                <g filter="url(#pinShadow)"><rect x="80" y="154" width="60" height="8" rx="2" fill="url(#pinGrad)"/><rect x="78" y="154" width="10" height="16" rx="2" fill="url(#pinGradDark)"/><rect x="68" y="166" width="28" height="7" rx="2" fill="url(#pinGrad)"/></g>
+                                <g filter="url(#pinShadow)"><rect x="80" y="170" width="60" height="8" rx="2" fill="url(#pinGrad)"/><rect x="78" y="170" width="10" height="24" rx="2" fill="url(#pinGradDark)"/><rect x="68" y="190" width="28" height="7" rx="2" fill="url(#pinGrad)"/></g>
+                                <g filter="url(#pinShadow)"><rect x="80" y="186" width="60" height="8" rx="2" fill="url(#pinGrad)"/><rect x="78" y="186" width="10" height="30" rx="2" fill="url(#pinGradDark)"/><rect x="68" y="212" width="28" height="7" rx="2" fill="url(#pinGrad)"/></g>
+                                <g filter="url(#pinShadow)"><rect x="80" y="202" width="60" height="8" rx="2" fill="url(#pinGrad)"/><rect x="78" y="202" width="10" height="38" rx="2" fill="url(#pinGradDark)"/><rect x="68" y="236" width="28" height="7" rx="2" fill="url(#pinGrad)"/></g>
+                                <!-- 右侧鸥翼引脚 -->
+                                <g filter="url(#pinShadow)"><rect x="360" y="82" width="60" height="8" rx="2" fill="url(#pinGrad)"/><rect x="412" y="82" width="10" height="40" rx="2" fill="url(#pinGradDark)"/><rect x="404" y="118" width="28" height="7" rx="2" fill="url(#pinGrad)"/></g>
+                                <g filter="url(#pinShadow)"><rect x="360" y="98" width="60" height="8" rx="2" fill="url(#pinGrad)"/><rect x="412" y="98" width="10" height="30" rx="2" fill="url(#pinGradDark)"/><rect x="404" y="124" width="28" height="7" rx="2" fill="url(#pinGrad)"/></g>
+                                <g filter="url(#pinShadow)"><rect x="360" y="114" width="60" height="8" rx="2" fill="url(#pinGrad)"/><rect x="412" y="114" width="10" height="22" rx="2" fill="url(#pinGradDark)"/><rect x="404" y="132" width="28" height="7" rx="2" fill="url(#pinGrad)"/></g>
+                                <g filter="url(#pinShadow)"><rect x="360" y="130" width="60" height="8" rx="2" fill="url(#pinGrad)"/><rect x="412" y="130" width="10" height="16" rx="2" fill="url(#pinGradDark)"/><rect x="404" y="142" width="28" height="7" rx="2" fill="url(#pinGrad)"/></g>
+                                <g filter="url(#pinShadow)"><rect x="360" y="154" width="60" height="8" rx="2" fill="url(#pinGrad)"/><rect x="412" y="154" width="10" height="16" rx="2" fill="url(#pinGradDark)"/><rect x="404" y="166" width="28" height="7" rx="2" fill="url(#pinGrad)"/></g>
+                                <g filter="url(#pinShadow)"><rect x="360" y="170" width="60" height="8" rx="2" fill="url(#pinGrad)"/><rect x="412" y="170" width="10" height="24" rx="2" fill="url(#pinGradDark)"/><rect x="404" y="190" width="28" height="7" rx="2" fill="url(#pinGrad)"/></g>
+                                <g filter="url(#pinShadow)"><rect x="360" y="186" width="60" height="8" rx="2" fill="url(#pinGrad)"/><rect x="412" y="186" width="10" height="30" rx="2" fill="url(#pinGradDark)"/><rect x="404" y="212" width="28" height="7" rx="2" fill="url(#pinGrad)"/></g>
+                                <g filter="url(#pinShadow)"><rect x="360" y="202" width="60" height="8" rx="2" fill="url(#pinGrad)"/><rect x="412" y="202" width="10" height="38" rx="2" fill="url(#pinGradDark)"/><rect x="404" y="236" width="28" height="7" rx="2" fill="url(#pinGrad)"/></g>
+                                <!-- 鸥翼标注 -->
+                                <line x1="130" y1="82" x2="30" y2="30" stroke="#165DFF" stroke-width="1.5" stroke-dasharray="5,3" class="gullwing-annotation"/>
+                                <circle cx="130" cy="82" r="5" fill="#165DFF" fill-opacity="0.3" class="gullwing-annotation"/>
+                                <circle cx="130" cy="82" r="3" fill="#165DFF" class="gullwing-annotation"/>
+                                <rect x="8" y="10" width="70" height="36" rx="8" fill="white" fill-opacity="0.95" stroke="#165DFF" stroke-width="1.5"/>
+                                <text x="43" y="26" fill="#165DFF" font-size="10" text-anchor="middle" font-weight="bold">鸥翼引脚</text>
+                                <text x="43" y="39" fill="#6b7280" font-size="8" text-anchor="middle">Gull-Wing Lead</text>
+                                <circle cx="86" cy="100" r="6" fill="none" stroke="#ef4444" stroke-width="2" class="gullwing-annotation"/>
+                                <text x="50" y="64" fill="#ef4444" font-size="9" font-weight="bold">向下弯折</text>
+                                <line x1="55" y1="68" x2="80" y2="95" stroke="#ef4444" stroke-width="1" stroke-dasharray="3,3"/>
+                                <text x="30" y="145" fill="#059669" font-size="9" font-weight="bold">焊接面</text>
+                                <line x1="55" y1="142" x2="68" y2="122" stroke="#059669" stroke-width="1" stroke-dasharray="3,3"/>
+                            </svg>
+                            <div class="absolute -bottom-6 left-1/2 transform -translate-x-1/2 bg-primary text-white px-4 py-1.5 rounded-full text-sm font-medium shadow-lg whitespace-nowrap">
+                                SOP封装外观 · 鸥翼引脚
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+                    <div class="bg-white rounded-lg p-5 card-shadow text-center border-t-4 border-blue-400">
+                        <div class="text-blue-500 text-2xl mb-2"><i class="fa fa-arrow-right"></i></div>
+                        <h4 class="font-semibold text-dark mb-1">① 水平肩部</h4>
+                        <p class="text-gray-500 text-xs">从封装体侧面水平伸出，是引脚与封装体的连接段</p>
+                    </div>
+                    <div class="bg-white rounded-lg p-5 card-shadow text-center border-t-4 border-red-400">
+                        <div class="text-red-500 text-2xl mb-2"><i class="fa fa-arrow-down"></i></div>
+                        <h4 class="font-semibold text-dark mb-1">② 向下弯折</h4>
+                        <p class="text-gray-500 text-xs">引脚向下弯曲，提供应力缓冲和高度偏移</p>
+                    </div>
+                    <div class="bg-white rounded-lg p-5 card-shadow text-center border-t-4 border-green-400">
+                        <div class="text-green-500 text-2xl mb-2"><i class="fa fa-arrow-right"></i></div>
+                        <h4 class="font-semibold text-dark mb-1">③ 底部焊接面</h4>
+                        <p class="text-gray-500 text-xs">水平底面用于SMT焊接，与PCB焊盘接触</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 结构组成保持不变 -->
+    <section id="structure" class="py-20 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <div class="max-w-6xl mx-auto">
+                <h2 class="text-[clamp(1.8rem,3vw,2.5rem)] font-bold text-center mb-4 text-dark">
+                    SOP封装结构组成
+                </h2>
+                <p class="text-center text-gray-500 mb-16 max-w-2xl mx-auto">
+                    点击下方按钮，逐层展示SOP封装的内部结构（注意塑封体外部的<span class="text-primary font-semibold">鸥翼引脚弯折</span>）
+                </p>
+                <div class="grid md:grid-cols-2 gap-12 items-start">
+                    <div>
+                        <div class="relative bg-white rounded-xl p-6 card-shadow">
+                            <svg viewBox="0 0 800 420" class="w-full h-auto" id="structure-svg">
+                                <defs>
+                                    <pattern id="grid2" width="20" height="20" patternUnits="userSpaceOnUse">
+                                        <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e5e7eb" stroke-width="0.5"/>
+                                    </pattern>
+                                </defs>
+                                <rect width="800" height="420" fill="url(#grid2)" opacity="0.4"/>
+                                <g id="lead-frame-left-group" class="package-part" style="opacity:0; transform:translateX(-60px);">
+                                    <path d="M230 355 L230 230 L280 230" fill="none" stroke="#6B7280" stroke-width="6" stroke-linecap="round"/>
+                                    <path d="M230 355 L175 355" fill="none" stroke="#6B7280" stroke-width="6" stroke-linecap="round"/>
+                                    <path d="M175 355 L175 385" fill="none" stroke="#6B7280" stroke-width="6" stroke-linecap="round"/>
+                                    <path d="M175 385 L120 385" fill="none" stroke="#6B7280" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <rect x="230" y="345" width="50" height="16" fill="#9CA3AF" rx="2" opacity="0.6"/>
+                                </g>
+                                <g id="lead-frame-right-group" class="package-part" style="opacity:0; transform:translateX(60px);">
+                                    <path d="M570 355 L570 230 L520 230" fill="none" stroke="#6B7280" stroke-width="6" stroke-linecap="round"/>
+                                    <path d="M570 355 L625 355" fill="none" stroke="#6B7280" stroke-width="6" stroke-linecap="round"/>
+                                    <path d="M625 355 L625 385" fill="none" stroke="#6B7280" stroke-width="6" stroke-linecap="round"/>
+                                    <path d="M625 385 L680 385" fill="none" stroke="#6B7280" stroke-width="6" stroke-linecap="round"/>
+                                    <rect x="520" y="345" width="50" height="16" fill="#9CA3AF" rx="2" opacity="0.6"/>
+                                </g>
+                                <rect x="280" y="240" width="240" height="16" fill="#9CA3AF" rx="3" id="paddle" class="package-part" style="opacity:0; transform:translateY(40px);"/>
+                                <rect x="310" y="222" width="180" height="18" fill="#D1D5DB" rx="2" id="die-attachment" class="package-part" style="opacity:0; transform:translateY(40px);"/>
+                                <rect x="310" y="150" width="180" height="72" fill="#4B5563" rx="4" id="die" class="package-part" style="opacity:0; transform:translateY(40px);"/>
+                                <rect x="330" y="165" width="60" height="7" fill="#6B7280" rx="1" id="die-mark" class="package-part" style="opacity:0;"/>
+                                <rect x="330" y="180" width="40" height="5" fill="#6B7280" rx="1" id="die-mark2" class="package-part" style="opacity:0;"/>
+                                <g id="bonding-wires-group" class="package-part" style="opacity:0;">
+                                    <path d="M230 230 Q265 145 330 162" fill="none" stroke="#D4A017" stroke-width="2.5" id="wire-1" stroke-dasharray="130" stroke-dashoffset="130"/>
+                                    <path d="M230 230 Q275 110 370 162" fill="none" stroke="#D4A017" stroke-width="2.5" id="wire-2" stroke-dasharray="140" stroke-dashoffset="140"/>
+                                    <path d="M230 230 Q285 78 420 162" fill="none" stroke="#D4A017" stroke-width="2.5" id="wire-3" stroke-dasharray="150" stroke-dashoffset="150"/>
+                                    <path d="M570 230 Q535 145 460 162" fill="none" stroke="#D4A017" stroke-width="2.5" id="wire-4" stroke-dasharray="130" stroke-dashoffset="130"/>
+                                    <path d="M570 230 Q525 110 420 162" fill="none" stroke="#D4A017" stroke-width="2.5" id="wire-5" stroke-dasharray="140" stroke-dashoffset="140"/>
+                                    <path d="M570 230 Q515 78 380 162" fill="none" stroke="#D4A017" stroke-width="2.5" id="wire-6" stroke-dasharray="150" stroke-dashoffset="150"/>
+                                </g>
+                                <rect x="150" y="100" width="500" height="210" fill="#1F2937" fill-opacity="0.78" rx="10" id="mold-compound" class="package-part" style="opacity:0;"/>
+                                <rect x="160" y="106" width="480" height="35" fill="white" fill-opacity="0.04" rx="7" id="mold-highlight" class="package-part" style="opacity:0;"/>
+                                <g id="gullwing-annotation-structure" class="package-part" style="opacity:0;">
+                                    <ellipse cx="175" cy="370" rx="15" ry="12" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+                                    <text x="135" y="408" fill="#ef4444" font-size="11" font-weight="bold" text-anchor="middle">鸥翼弯折</text>
+                                    <ellipse cx="625" cy="370" rx="15" ry="12" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+                                    <text x="665" y="408" fill="#ef4444" font-size="11" font-weight="bold" text-anchor="middle">鸥翼弯折</text>
+                                </g>
+                                <text x="400" y="400" fill="#374151" font-size="14" font-weight="600" text-anchor="middle">引线框架（含鸥翼弯折）</text>
+                                <text x="200" y="280" fill="#374151" font-size="13" font-weight="500">焊盘</text>
+                                <text x="470" y="240" fill="#374151" font-size="13" font-weight="500">芯片 (Die)</text>
+                                <text x="380" y="70" fill="#374151" font-size="13" font-weight="500">塑封料</text>
+                                <text x="160" y="135" fill="#B45309" font-size="13" font-weight="500">键合线</text>
+                            </svg>
+                            <div class="mt-4 text-center text-gray-500 text-sm">
+                                <p>SOP封装内部结构示意图 · 注意塑封体外部的鸥翼引脚弯折</p>
+                            </div>
+                            <div class="flex flex-wrap justify-center gap-2 mt-4">
+                                <button onclick="animateStructure()" class="bg-primary text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors">
+                                    <i class="fa fa-play mr-1"></i>逐层展示
+                                </button>
+                                <button onclick="resetStructure()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-300 transition-colors">
+                                    <i class="fa fa-refresh mr-1"></i>重置
+                                </button>
+                                <button onclick="showAllStructure()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-300 transition-colors">
+                                    <i class="fa fa-eye mr-1"></i>全部显示
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-semibold mb-6 text-primary">SOP封装的主要组成部分</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-start space-x-4 bg-white p-4 rounded-lg card-shadow">
+                                <div class="bg-primary/10 p-3 rounded-full text-primary flex-shrink-0"><i class="fa fa-square-o text-xl"></i></div>
+                                <div><h4 class="font-semibold text-lg mb-1">引线框架 (Lead Frame)</h4><p class="text-gray-600 text-sm leading-relaxed">铜合金制成，<strong class="text-primary">在塑封体外部弯折成鸥翼形状</strong>，提供电气连接和机械支撑。</p></div>
+                            </div>
+                            <div class="flex items-start space-x-4 bg-white p-4 rounded-lg card-shadow">
+                                <div class="bg-primary/10 p-3 rounded-full text-primary flex-shrink-0"><i class="fa fa-th-large text-xl"></i></div>
+                                <div><h4 class="font-semibold text-lg mb-1">焊盘 (Paddle)</h4><p class="text-gray-600 text-sm leading-relaxed">引线框架中央金属片，固定芯片并提供散热通道。</p></div>
+                            </div>
+                            <div class="flex items-start space-x-4 bg-white p-4 rounded-lg card-shadow">
+                                <div class="bg-primary/10 p-3 rounded-full text-primary flex-shrink-0"><i class="fa fa-microchip text-xl"></i></div>
+                                <div><h4 class="font-semibold text-lg mb-1">芯片 (Die)</h4><p class="text-gray-600 text-sm leading-relaxed">集成电路核心，由硅晶圆切割而成。</p></div>
+                            </div>
+                            <div class="flex items-start space-x-4 bg-white p-4 rounded-lg card-shadow">
+                                <div class="bg-primary/10 p-3 rounded-full text-primary flex-shrink-0"><i class="fa fa-link text-xl"></i></div>
+                                <div><h4 class="font-semibold text-lg mb-1">键合线 (Bonding Wire)</h4><p class="text-gray-600 text-sm leading-relaxed">金/铜/铝细线，连接芯片焊盘与引线框架，直径约20-50μm。</p></div>
+                            </div>
+                            <div class="flex items-start space-x-4 bg-white p-4 rounded-lg card-shadow">
+                                <div class="bg-primary/10 p-3 rounded-full text-primary flex-shrink-0"><i class="fa fa-cube text-xl"></i></div>
+                                <div><h4 class="font-semibold text-lg mb-1">塑封料 (Mold Compound)</h4><p class="text-gray-600 text-sm leading-relaxed">环氧树脂基材料，保护芯片和键合线，提供电气绝缘。</p></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 工艺流程（根据用户要点全面更新） ==================== -->
+    <section id="process" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="max-w-6xl mx-auto">
+                <h2 class="text-[clamp(1.8rem,3vw,2.5rem)] font-bold text-center mb-4 text-dark">
+                    SOP封装工艺流程
+                </h2>
+                <p class="text-center text-gray-500 mb-12 max-w-3xl mx-auto">
+                    标准型SOP封装采用可伐合金/42铁镍合金/铜合金引线框架，通过冲压或蚀刻成型，结合金丝球焊与塑封固化，最终<span class="text-primary font-semibold">切筋打弯形成90°鸥翼引脚</span>。TSOP/TSSOP等薄型衍生型号需额外控制塑封厚度≤1.0mm。
+                </p>
+
+                <!-- 步骤导航按钮 -->
+                <div class="flex justify-center mb-8 overflow-x-auto pb-2">
+                    <div class="inline-flex bg-gray-100 rounded-lg p-1 flex-shrink-0">
+                        <button id="step-btn-1" class="process-step-btn active px-3 md:px-5 py-2.5 rounded-md text-sm md:text-base font-medium transition-all whitespace-nowrap">1. 引线框架制备</button>
+                        <button id="step-btn-2" class="process-step-btn px-3 md:px-5 py-2.5 rounded-md text-sm md:text-base text-gray-600 font-medium transition-all whitespace-nowrap">2. 芯片粘贴</button>
+                        <button id="step-btn-3" class="process-step-btn px-3 md:px-5 py-2.5 rounded-md text-sm md:text-base text-gray-600 font-medium transition-all whitespace-nowrap">3. 金丝球焊</button>
+                        <button id="step-btn-4" class="process-step-btn px-3 md:px-5 py-2.5 rounded-md text-sm md:text-base text-gray-600 font-medium transition-all whitespace-nowrap">4. 塑封固化</button>
+                        <button id="step-btn-5" class="process-step-btn px-3 md:px-5 py-2.5 rounded-md text-sm md:text-base text-gray-600 font-medium transition-all whitespace-nowrap">5. 切筋打弯与测试</button>
+                    </div>
+                </div>
+
+                <!-- 动画容器 -->
+                <div class="animation-container bg-gray-50 rounded-xl card-shadow overflow-hidden relative" id="process-animation">
+                    <!-- 步骤1：引线框架制备 -->
+                    <div id="step-1" class="process-step-content absolute inset-0 p-6 md:p-8 flex items-center">
+                        <div class="grid md:grid-cols-2 gap-6 w-full items-center">
+                            <div>
+                                <div class="inline-block bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-medium mb-3">步骤 1</div>
+                                <h3 class="text-2xl font-semibold mb-3 text-dark">引线框架制备 (Lead Frame Fabrication)</h3>
+                                <p class="text-gray-700 mb-4 leading-relaxed">
+                                    选用<strong>可伐合金、42铁镍合金或铜合金</strong>材料，通过<strong>精密冲压或化学蚀刻</strong>工艺成型双侧多引脚引线框架，中央设计大尺寸芯片岛。键合区域（内引脚尖端）进行<strong class="text-primary">局部镀银</strong>处理，以提高可键合性。
+                                </p>
+                                <ul class="text-gray-600 space-y-2 text-sm">
+                                    <li class="flex items-center"><i class="fa fa-check text-green-500 mr-2"></i>可伐合金/42铁镍合金/铜合金可选</li>
+                                    <li class="flex items-center"><i class="fa fa-check text-green-500 mr-2"></i>冲压或蚀刻成型，引脚共面性≤0.1mm</li>
+                                    <li class="flex items-center"><i class="fa fa-check text-green-500 mr-2"></i>键合区局部镀银（厚度2~5μm）</li>
+                                </ul>
+                            </div>
+                            <div class="flex justify-center">
+                                <svg width="280" height="240" viewBox="0 0 300 240" id="svg-step1">
+                                    <!-- 引线框架基材 -->
+                                    <rect x="40" y="80" width="220" height="100" rx="4" fill="none" stroke="#6B7280" stroke-width="2" stroke-dasharray="6,3"/>
+                                    <!-- 大尺寸芯片岛 -->
+                                    <rect x="110" y="100" width="80" height="60" rx="3" fill="#9CA3AF" stroke="#4B5563" stroke-width="1.5"/>
+                                    <text x="150" y="135" fill="white" font-size="10" text-anchor="middle" font-weight="bold">芯片岛</text>
+                                    <!-- 引脚阵列 -->
+                                    <rect x="40" y="90" width="30" height="8" rx="2" fill="#B0B0BC"/>
+                                    <rect x="40" y="108" width="30" height="8" rx="2" fill="#B0B0BC"/>
+                                    <rect x="40" y="126" width="30" height="8" rx="2" fill="#B0B0BC"/>
+                                    <rect x="40" y="144" width="30" height="8" rx="2" fill="#B0B0BC"/>
+                                    <rect x="40" y="162" width="30" height="8" rx="2" fill="#B0B0BC"/>
+                                    <rect x="230" y="90" width="30" height="8" rx="2" fill="#B0B0BC"/>
+                                    <rect x="230" y="108" width="30" height="8" rx="2" fill="#B0B0BC"/>
+                                    <rect x="230" y="126" width="30" height="8" rx="2" fill="#B0B0BC"/>
+                                    <rect x="230" y="144" width="30" height="8" rx="2" fill="#B0B0BC"/>
+                                    <rect x="230" y="162" width="30" height="8" rx="2" fill="#B0B0BC"/>
+                                    <!-- 局部镀银高亮 -->
+                                    <rect x="68" y="89" width="14" height="10" rx="1" fill="#E5E5E5" stroke="#165DFF" stroke-width="1.5" class="gullwing-annotation"/>
+                                    <rect x="68" y="107" width="14" height="10" rx="1" fill="#E5E5E5" stroke="#165DFF" stroke-width="1.5" class="gullwing-annotation"/>
+                                    <rect x="218" y="89" width="14" height="10" rx="1" fill="#E5E5E5" stroke="#165DFF" stroke-width="1.5" class="gullwing-annotation"/>
+                                    <rect x="218" y="107" width="14" height="10" rx="1" fill="#E5E5E5" stroke="#165DFF" stroke-width="1.5" class="gullwing-annotation"/>
+                                    <text x="65" y="205" fill="#165DFF" font-size="9" font-weight="bold">局部镀银区域</text>
+                                    <line x1="75" y1="195" x2="75" y2="150" stroke="#165DFF" stroke-width="1" stroke-dasharray="3,3"/>
+                                    <text x="150" y="230" fill="#6B7280" font-size="12" text-anchor="middle">引线框架示意图</text>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 步骤2：芯片粘贴 -->
+                    <div id="step-2" class="process-step-content absolute inset-0 p-6 md:p-8 hidden flex items-center">
+                        <div class="grid md:grid-cols-2 gap-6 w-full items-center">
+                            <div>
+                                <div class="inline-block bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-medium mb-3">步骤 2</div>
+                                <h3 class="text-2xl font-semibold mb-3 text-dark">芯片粘贴 (Die Attach)</h3>
+                                <p class="text-gray-700 mb-4 leading-relaxed">
+                                    将切割好的芯片使用<strong>导电粘接剂</strong>（环氧树脂或焊料）精确固定于引线框架中央的<strong>大尺寸芯片岛</strong>上，确保芯片背面与基岛良好接触，固化后提供机械支撑和散热通路。
+                                </p>
+                                <ul class="text-gray-600 space-y-2 text-sm">
+                                    <li class="flex items-center"><i class="fa fa-check text-green-500 mr-2"></i>粘接剂均匀涂覆，厚度25~50μm</li>
+                                    <li class="flex items-center"><i class="fa fa-check text-green-500 mr-2"></i>芯片位置精度±25μm</li>
+                                    <li class="flex items-center"><i class="fa fa-check text-green-500 mr-2"></i>固化温度150~175°C，时间1~2小时</li>
+                                </ul>
+                            </div>
+                            <div class="flex justify-center">
+                                <svg width="280" height="240" viewBox="0 0 300 240" id="svg-step2">
+                                    <rect x="40" y="150" width="220" height="20" rx="3" fill="#9CA3AF"/>
+                                    <text x="150" y="164" fill="white" font-size="10" text-anchor="middle">芯片岛</text>
+                                    <rect x="95" y="120" width="110" height="12" rx="2" fill="#D1D5DB" id="da-adhesive" style="opacity:0; transition:opacity 0.5s ease;"/>
+                                    <rect x="95" y="50" width="110" height="55" rx="4" fill="#4B5563" id="da-die" style="transform:translateY(-60px); transition:transform 1s ease-out;"/>
+                                    <rect x="110" y="65" width="40" height="6" fill="#6B7280" rx="1"/>
+                                    <rect x="110" y="78" width="28" height="4" fill="#6B7280" rx="1"/>
+                                    <line x1="150" y1="20" x2="150" y2="45" stroke="#165DFF" stroke-width="3" id="da-arrow" style="opacity:0; transition:opacity 0.5s;">
+                                        <animate attributeName="y1" values="15;25;15" dur="1.5s" repeatCount="indefinite"/>
+                                        <animate attributeName="y2" values="40;50;40" dur="1.5s" repeatCount="indefinite"/>
+                                    </line>
+                                    <polygon points="144,40 150,50 156,40" fill="#165DFF" id="da-arrowhead" style="opacity:0; transition:opacity 0.5s;"/>
+                                    <text x="150" y="215" fill="#6B7280" font-size="12" text-anchor="middle">芯片粘贴示意图</text>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 步骤3：金丝球焊 -->
+                    <div id="step-3" class="process-step-content absolute inset-0 p-6 md:p-8 hidden flex items-center">
+                        <div class="grid md:grid-cols-2 gap-6 w-full items-center">
+                            <div>
+                                <div class="inline-block bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-medium mb-3">步骤 3</div>
+                                <h3 class="text-2xl font-semibold mb-3 text-dark">金丝球焊 (Gold Wire Bonding)</h3>
+                                <p class="text-gray-700 mb-4 leading-relaxed">
+                                    采用<strong>金丝球焊工艺</strong>，在芯片铝焊盘上通过超声/热压形成金球，然后拉出金丝弧线连接到镀银的引线框架内引脚，完成<strong>高密度互连</strong>。金丝纯度99.99%，线径18~50μm。
+                                </p>
+                                <ul class="text-gray-600 space-y-2 text-sm">
+                                    <li class="flex items-center"><i class="fa fa-check text-green-500 mr-2"></i>金球直径约为线径2~3倍</li>
+                                    <li class="flex items-center"><i class="fa fa-check text-green-500 mr-2"></i>键合温度150~200°C，超声功率精确控制</li>
+                                    <li class="flex items-center"><i class="fa fa-check text-green-500 mr-2"></i>焊线弧高、跨度一致，避免塌丝</li>
+                                </ul>
+                            </div>
+                            <div class="flex justify-center">
+                                <svg width="280" height="240" viewBox="0 0 300 240" id="svg-step3">
+                                    <rect x="40" y="160" width="220" height="18" fill="#9CA3AF" rx="2"/>
+                                    <rect x="15" y="157" width="28" height="22" fill="#6B7280" rx="2"/>
+                                    <rect x="257" y="157" width="28" height="22" fill="#6B7280" rx="2"/>
+                                    <rect x="95" y="130" width="110" height="10" fill="#D1D5DB" rx="2"/>
+                                    <rect x="95" y="80" width="110" height="50" fill="#4B5563" rx="4"/>
+                                    <!-- 金球 -->
+                                    <circle cx="105" cy="85" r="5" fill="#D4A017" id="gold-ball-1" style="opacity:0; transition:opacity 0.5s;"/>
+                                    <circle cx="190" cy="88" r="5" fill="#D4A017" id="gold-ball-2" style="opacity:0; transition:opacity 0.5s 0.3s;"/>
+                                    <!-- 键合线 -->
+                                    <path d="M29 157 Q60 85 105 85" fill="none" stroke="#D4A017" stroke-width="2.2" id="wb-wire-1" stroke-dasharray="120" stroke-dashoffset="120" style="transition:stroke-dashoffset 1s ease-out;"/>
+                                    <path d="M29 157 Q70 60 140 88" fill="none" stroke="#D4A017" stroke-width="2.2" id="wb-wire-2" stroke-dasharray="130" stroke-dashoffset="130" style="transition:stroke-dashoffset 1s ease-out 0.2s;"/>
+                                    <path d="M271 157 Q240 85 195 88" fill="none" stroke="#D4A017" stroke-width="2.2" id="wb-wire-3" stroke-dasharray="120" stroke-dashoffset="120" style="transition:stroke-dashoffset 1s ease-out 0.4s;"/>
+                                    <path d="M271 157 Q230 60 160 85" fill="none" stroke="#D4A017" stroke-width="2.2" id="wb-wire-4" stroke-dasharray="130" stroke-dashoffset="130" style="transition:stroke-dashoffset 1s ease-out 0.6s;"/>
+                                    <text x="150" y="220" fill="#6B7280" font-size="12" text-anchor="middle">金丝球焊示意图</text>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 步骤4：塑封固化 -->
+                    <div id="step-4" class="process-step-content absolute inset-0 p-6 md:p-8 hidden flex items-center">
+                        <div class="grid md:grid-cols-2 gap-6 w-full items-center">
+                            <div>
+                                <div class="inline-block bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-medium mb-3">步骤 4</div>
+                                <h3 class="text-2xl font-semibold mb-3 text-dark">塑封固化 (Molding & Curing)</h3>
+                                <p class="text-gray-700 mb-4 leading-relaxed">
+                                    采用转移成型工艺，将环氧树脂塑封料加热熔化并注入模具，包裹芯片、键合线和内部引线框架。随后在175°C左右进行<strong>后固化</strong>，使塑封料完全交联。此工序与SOT封装相同，但对<strong class="text-primary">TSOP/TSSOP等薄型衍生型号需严格控制厚度≤1.0mm</strong>，并优化引线框架刚性以防翘曲。
+                                </p>
+                                <ul class="text-gray-600 space-y-2 text-sm">
+                                    <li class="flex items-center"><i class="fa fa-check text-green-500 mr-2"></i>模具温度170~180°C，注塑压力5~10MPa</li>
+                                    <li class="flex items-center"><i class="fa fa-check text-green-500 mr-2"></i>标准SOP厚度1.5~2.0mm，薄型≤1.0mm</li>
+                                    <li class="flex items-center"><i class="fa fa-check text-green-500 mr-2"></i>后固化4~6小时，确保Tg>140°C</li>
+                                </ul>
+                            </div>
+                            <div class="flex justify-center">
+                                <svg width="280" height="240" viewBox="0 0 300 240" id="svg-step4">
+                                    <rect x="40" y="150" width="220" height="18" fill="#9CA3AF" rx="2"/>
+                                    <rect x="15" y="147" width="28" height="22" fill="#6B7280" rx="2"/>
+                                    <rect x="257" y="147" width="28" height="22" fill="#6B7280" rx="2"/>
+                                    <rect x="95" y="120" width="110" height="10" fill="#D1D5DB" rx="2"/>
+                                    <rect x="95" y="72" width="110" height="48" fill="#4B5563" rx="4"/>
+                                    <path d="M29 147 Q60 80 105 78" fill="none" stroke="#D4A017" stroke-width="1.8"/>
+                                    <path d="M271 147 Q240 80 195 78" fill="none" stroke="#D4A017" stroke-width="1.8"/>
+                                    <rect x="38" y="35" width="224" height="132" fill="#1F2937" fill-opacity="0.82" rx="10" id="mold-process" style="transform:scale(0); transform-origin:bottom center; transition:transform 1.2s ease-out;"/>
+                                    <rect x="48" y="40" width="204" height="25" fill="white" fill-opacity="0.05" rx="6" id="mold-process-highlight" style="opacity:0; transition:opacity 0.8s ease 0.8s;"/>
+                                    <!-- 厚度标注 -->
+                                    <line x1="280" y1="35" x2="280" y2="167" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" id="thickness-line" style="opacity:0;"/>
+                                    <text x="290" y="105" fill="#ef4444" font-size="9" id="thickness-text" style="opacity:0;">厚度控制</text>
+                                    <text x="150" y="210" fill="#6B7280" font-size="12" text-anchor="middle">塑封固化示意图</text>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 步骤5：切筋打弯与测试 -->
+                    <div id="step-5" class="process-step-content absolute inset-0 p-6 md:p-8 hidden flex items-center">
+                        <div class="grid md:grid-cols-2 gap-6 w-full items-center">
+                            <div>
+                                <div class="inline-block bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-medium mb-3">步骤 5</div>
+                                <h3 class="text-2xl font-semibold mb-3 text-dark">切筋打弯与测试 (Trim/Form & Test)</h3>
+                                <p class="text-gray-700 mb-4 leading-relaxed">
+                                    塑封完成后，通过<strong>切筋模具</strong>切除连筋，并将引脚<strong class="text-primary">打弯成90°翼形结构</strong>（鸥翼引脚）。最后进行高温老化（Burn-in）、电性能测试及外观检验，确保符合规格。
+                                </p>
+                                <ul class="text-gray-600 space-y-1.5 text-sm">
+                                    <li class="flex items-center"><i class="fa fa-check text-green-500 mr-2"></i>切筋打弯一体模具，弯折角度90°±3°</li>
+                                    <li class="flex items-center"><i class="fa fa-check text-green-500 mr-2"></i>高温老化：125°C/168小时</li>
+                                    <li class="flex items-center"><i class="fa fa-check text-green-500 mr-2"></i>电测试：开短路、漏电流、功能测试</li>
+                                    <li class="flex items-center"><i class="fa fa-check text-green-500 mr-2"></i>外观检验：引脚共面性、塑封体裂纹</li>
+                                </ul>
+                            </div>
+                            <div class="flex justify-center">
+                                <svg width="280" height="240" viewBox="0 0 300 240" id="svg-step5">
+                                    <rect x="38" y="35" width="224" height="132" fill="#1F2937" fill-opacity="0.82" rx="10"/>
+                                    <rect x="48" y="40" width="204" height="25" fill="white" fill-opacity="0.05" rx="6"/>
+                                    <!-- 鸥翼引脚成型 -->
+                                    <path d="M15 175 L15 145 L38 145" fill="none" stroke="#6B7280" stroke-width="5" stroke-linecap="round" id="pin-l1" style="stroke-dashoffset:60; stroke-dasharray:60; transition:stroke-dashoffset 1s ease-out;"/>
+                                    <path d="M55 175 L55 148 L55 148" fill="none" stroke="#6B7280" stroke-width="5" stroke-linecap="round" id="pin-l2" style="stroke-dashoffset:40; stroke-dasharray:40; transition:stroke-dashoffset 1s ease-out;"/>
+                                    <path d="M245 175 L245 148 L245 148" fill="none" stroke="#6B7280" stroke-width="5" stroke-linecap="round" id="pin-r2" style="stroke-dashoffset:40; stroke-dasharray:40; transition:stroke-dashoffset 1s ease-out;"/>
+                                    <path d="M285 175 L285 145 L262 145" fill="none" stroke="#6B7280" stroke-width="5" stroke-linecap="round" id="pin-r1" style="stroke-dashoffset:60; stroke-dasharray:60; transition:stroke-dashoffset 1s ease-out;"/>
+                                    <!-- 弯折角度标注 -->
+                                    <path d="M22 155 L22 145 L32 145" fill="none" stroke="#ef4444" stroke-width="2" id="angle-arc-l" style="opacity:0; transition:opacity 0.8s 0.5s;"/>
+                                    <text x="10" y="160" fill="#ef4444" font-size="8" id="angle-label-l" style="opacity:0;">90°</text>
+                                    <path d="M278 155 L278 145 L268 145" fill="none" stroke="#ef4444" stroke-width="2" id="angle-arc-r" style="opacity:0; transition:opacity 0.8s 0.5s;"/>
+                                    <text x="265" y="160" fill="#ef4444" font-size="8" id="angle-label-r" style="opacity:0;">90°</text>
+                                    <text x="150" y="105" fill="white" font-size="15" text-anchor="middle" font-weight="bold" id="marking-text" style="opacity:0; transition:opacity 0.8s;">SOP-8</text>
+                                    <text x="150" y="122" fill="rgba(255,255,255,0.5)" font-size="9" text-anchor="middle" id="marking-sub" style="opacity:0; transition:opacity 0.8s 0.3s;">GULL-WING</text>
+                                    <text x="150" y="215" fill="#6B7280" font-size="12" text-anchor="middle">切筋打弯与测试完成品</text>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 控制按钮 -->
+                <div class="flex justify-center mt-8 space-x-3 flex-wrap gap-y-3">
+                    <button id="prev-step" class="bg-gray-200 text-gray-700 px-5 py-2.5 rounded-lg font-medium hover:bg-gray-300 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+                        <i class="fa fa-arrow-left mr-2"></i>上一步
+                    </button>
+                    <button id="play-animation" class="bg-primary text-white px-5 py-2.5 rounded-lg font-medium hover:bg-primary/90 transition-colors shadow-md">
+                        <i class="fa fa-play mr-2"></i>自动播放
+                    </button>
+                    <button id="next-step" class="bg-primary text-white px-5 py-2.5 rounded-lg font-medium hover:bg-primary/90 transition-colors shadow-md">
+                        下一步<i class="fa fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+
+                <!-- 步骤指示器 -->
+                <div class="flex justify-center mt-6 space-x-2">
+                    <div class="w-3 h-3 rounded-full bg-primary transition-all duration-300" id="indicator-1"></div>
+                    <div class="w-3 h-3 rounded-full bg-gray-300 transition-all duration-300" id="indicator-2"></div>
+                    <div class="w-3 h-3 rounded-full bg-gray-300 transition-all duration-300" id="indicator-3"></div>
+                    <div class="w-3 h-3 rounded-full bg-gray-300 transition-all duration-300" id="indicator-4"></div>
+                    <div class="w-3 h-3 rounded-full bg-gray-300 transition-all duration-300" id="indicator-5"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 技术特点保持不变 -->
+    <section id="advantages" class="py-20 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <div class="max-w-6xl mx-auto">
+                <h2 class="text-[clamp(1.8rem,3vw,2.5rem)] font-bold text-center mb-4 text-dark">SOP封装技术特点</h2>
+                <p class="text-center text-gray-500 mb-16 max-w-2xl mx-auto">鸥翼引脚设计赋予SOP封装独特的性能优势，使其成为最经典的表贴封装形式</p>
+                <div class="grid md:grid-cols-3 gap-8">
+                    <div class="bg-white rounded-xl p-6 card-shadow hover:shadow-lg transition-shadow group">
+                        <div class="bg-blue-50 w-16 h-16 rounded-full flex items-center justify-center mb-6"><i class="fa fa-compress text-primary text-2xl"></i></div>
+                        <h3 class="text-xl font-semibold mb-3">小型化设计</h3><p class="text-gray-600 text-sm">相比DIP体积更小，鸥翼引脚可直接表面贴装，节省PCB空间。</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-6 card-shadow hover:shadow-lg transition-shadow group">
+                        <div class="bg-blue-50 w-16 h-16 rounded-full flex items-center justify-center mb-6"><i class="fa fa-bolt text-primary text-2xl"></i></div>
+                        <h3 class="text-xl font-semibold mb-3">优良电气性能</h3><p class="text-gray-600 text-sm">短引脚降低寄生电感电容，适合高速高频应用。</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-6 card-shadow hover:shadow-lg transition-shadow group">
+                        <div class="bg-blue-50 w-16 h-16 rounded-full flex items-center justify-center mb-6"><i class="fa fa-industry text-primary text-2xl"></i></div>
+                        <h3 class="text-xl font-semibold mb-3">适合自动化生产</h3><p class="text-gray-600 text-sm">标准尺寸与鸥翼引脚完美兼容SMT贴片设备。</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-6 card-shadow hover:shadow-lg transition-shadow group">
+                        <div class="bg-blue-50 w-16 h-16 rounded-full flex items-center justify-center mb-6"><i class="fa fa-shield text-primary text-2xl"></i></div>
+                        <h3 class="text-xl font-semibold mb-3">应力缓冲高可靠</h3><p class="text-gray-600 text-sm">鸥翼弯折提供弹性缓冲，吸收PCB热应力。</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-6 card-shadow hover:shadow-lg transition-shadow group">
+                        <div class="bg-blue-50 w-16 h-16 rounded-full flex items-center justify-center mb-6"><i class="fa fa-thermometer-half text-primary text-2xl"></i></div>
+                        <h3 class="text-xl font-semibold mb-3">良好散热性能</h3><p class="text-gray-600 text-sm">金属框架和引脚形成有效散热通道。</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-6 card-shadow hover:shadow-lg transition-shadow group">
+                        <div class="bg-blue-50 w-16 h-16 rounded-full flex items-center justify-center mb-6"><i class="fa fa-money text-primary text-2xl"></i></div>
+                        <h3 class="text-xl font-semibold mb-3">成本效益高</h3><p class="text-gray-600 text-sm">工艺成熟、材料成本低，性价比最优。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 页脚保持不变 -->
+    <footer class="bg-dark text-white py-12">
+        <div class="container mx-auto px-4">
+            <div class="max-w-6xl mx-auto">
+                <div class="flex flex-col md:flex-row justify-between items-start gap-8">
+                    <div class="max-w-md"><div class="flex items-center space-x-2 mb-4"><i class="fa fa-microchip text-primary text-2xl"></i><h2 class="text-xl font-bold">SOP封装技术</h2></div><p class="text-gray-400 text-sm">重点展示鸥翼引脚结构与工艺流程：可伐合金/铜合金框架、金丝球焊、塑封固化、切筋打弯90°成型。</p></div>
+                    <div class="flex space-x-12"><div><h3 class="font-semibold mb-4 text-sm uppercase tracking-wider">快速链接</h3><ul class="space-y-2 text-gray-400 text-sm"><li><a href="#overview" class="hover:text-primary">封装总览</a></li><li><a href="#structure" class="hover:text-primary">结构组成</a></li><li><a href="#process" class="hover:text-primary">工艺流程</a></li><li><a href="#advantages" class="hover:text-primary">技术特点</a></li></ul></div><div><h3 class="font-semibold mb-4 text-sm uppercase tracking-wider">相关技术</h3><ul class="space-y-2 text-gray-400 text-sm"><li><a href="#" class="hover:text-primary">QFP封装</a></li><li><a href="#" class="hover:text-primary">BGA封装</a></li><li><a href="#" class="hover:text-primary">QFN封装</a></li><li><a href="#" class="hover:text-primary">CSP封装</a></li></ul></div></div>
+                </div>
+                <div class="border-t border-gray-700 mt-8 pt-8 text-center text-gray-500 text-sm"><p>&copy; 2026 SOP封装技术详解. 保留所有权利.</p></div>
+            </div>
+        </div>
+    </footer>
+
+    <button id="back-to-top" class="fixed bottom-8 right-8 bg-primary text-white w-12 h-12 rounded-full shadow-lg flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300 z-50 hover:bg-primary/90"><i class="fa fa-arrow-up text-xl"></i></button>
+
+    <script>
+        // ============ 导航栏 ============
+        window.addEventListener('scroll', function() {
+            document.getElementById('navbar').classList.toggle('shadow-md', window.scrollY > 50);
+            const bt = document.getElementById('back-to-top');
+            bt.classList.toggle('opacity-100', window.scrollY > 600);
+            bt.classList.toggle('pointer-events-auto', window.scrollY > 600);
+            bt.classList.toggle('opacity-0', window.scrollY <= 600);
+            bt.classList.toggle('pointer-events-none', window.scrollY <= 600);
+        });
+        document.getElementById('back-to-top').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => document.getElementById('mobile-menu').classList.toggle('hidden'));
+        document.querySelectorAll('#mobile-menu a').forEach(l => l.addEventListener('click', () => document.getElementById('mobile-menu').classList.add('hidden')));
+        document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', function(e) {
+            e.preventDefault();
+            const t = document.querySelector(this.getAttribute('href'));
+            if (t) window.scrollTo({ top: t.offsetTop - 80, behavior: 'smooth' });
+        }));
+
+        // ============ 结构动画 ============
+        function resetStructure() {
+            document.querySelectorAll('#structure-svg .package-part').forEach(p => {
+                p.style.opacity = '0';
+                const orig = p.getAttribute('data-orig-transform');
+                if (orig) p.style.transform = orig;
+                else if (p.id.includes('lead-frame-left')) p.style.transform = 'translateX(-60px)';
+                else if (p.id.includes('lead-frame-right')) p.style.transform = 'translateX(60px)';
+                else if (['paddle', 'die-attachment', 'die'].includes(p.id)) p.style.transform = 'translateY(40px)';
+                else p.style.transform = '';
+            });
+            document.querySelectorAll('#structure-svg [id^="wire-"]').forEach(w => w.style.strokeDashoffset = w.getAttribute('data-dash') || '130');
+        }
+        function showAllStructure() {
+            document.querySelectorAll('#structure-svg .package-part').forEach(p => { p.style.opacity = '1'; p.style.transform = 'translate(0,0)'; });
+            document.querySelectorAll('#structure-svg [id^="wire-"]').forEach(w => w.style.strokeDashoffset = '0');
+        }
+        function animateStructure() {
+            resetStructure();
+            const seq = [
+                { s: '#lead-frame-left-group', d: 0, t: 'translateX(0px)' },
+                { s: '#lead-frame-right-group', d: 300, t: 'translateX(0px)' },
+                { s: '#paddle', d: 600, t: 'translateY(0px)' },
+                { s: '#die-attachment', d: 900, t: 'translateY(0px)' },
+                { s: '#die', d: 1200, t: 'translateY(0px)' },
+                { s: '#die-mark', d: 1350, t: '' }, { s: '#die-mark2', d: 1450, t: '' },
+                { s: '#bonding-wires-group', d: 1600, t: '' },
+                { s: '#mold-compound', d: 2200, t: '' }, { s: '#mold-highlight', d: 2500, t: '' },
+                { s: '#gullwing-annotation-structure', d: 2800, t: '' },
+            ];
+            seq.forEach(item => setTimeout(() => {
+                const el = document.querySelector(item.s);
+                if (el) { el.style.opacity = '1'; if (item.t) el.style.transform = item.t; }
+            }, item.d));
+            setTimeout(() => {
+                document.querySelectorAll('#structure-svg [id^="wire-"]').forEach((w, i) => setTimeout(() => {
+                    w.style.transition = 'stroke-dashoffset 0.8s ease-out';
+                    w.style.strokeDashoffset = '0';
+                }, i * 150));
+            }, 1650);
+            document.querySelectorAll('#structure-svg .package-part').forEach(p => p.setAttribute('data-orig-transform', p.style.transform || ''));
+            document.querySelectorAll('#structure-svg [id^="wire-"]').forEach(w => w.setAttribute('data-dash', w.style.strokeDashoffset || '130'));
+        }
+        window.addEventListener('load', () => {
+            document.querySelectorAll('#structure-svg .package-part').forEach(p => p.setAttribute('data-orig-transform', p.style.transform || ''));
+            document.querySelectorAll('#structure-svg [id^="wire-"]').forEach(w => w.setAttribute('data-dash', w.getAttribute('stroke-dashoffset') || '130'));
+            setTimeout(animateStructure, 800);
+        });
+
+        // ============ 工艺流程控制（适配新步骤） ============
+        let currentStep = 1,
+            totalSteps = 5,
+            isPlaying = false,
+            playInterval = null;
+
+        function goToStep(step) {
+            if (step < 1 || step > totalSteps || step === currentStep) return;
+            const prevEl = document.getElementById('step-' + currentStep);
+            const nextEl = document.getElementById('step-' + step);
+            if (prevEl) { prevEl.classList.add('hidden'); prevEl.classList.remove('flex'); }
+            if (nextEl) { nextEl.classList.remove('hidden'); nextEl.classList.add('flex'); }
+            document.querySelectorAll('.process-step-btn').forEach((b, i) => {
+                b.classList.toggle('active', i + 1 === step);
+                b.classList.toggle('text-gray-600', i + 1 !== step);
+            });
+            for (let i = 1; i <= totalSteps; i++) {
+                const ind = document.getElementById('indicator-' + i);
+                if (ind) {
+                    ind.classList.toggle('bg-primary', i === step);
+                    ind.classList.toggle('bg-gray-300', i !== step);
+                    ind.style.transform = i === step ? 'scale(1.3)' : 'scale(1)';
+                }
+            }
+            document.getElementById('prev-step').disabled = (step === 1);
+            document.getElementById('next-step').disabled = (step === totalSteps);
+            currentStep = step;
+            triggerStepAnimation(step);
+            if (step === totalSteps && isPlaying) stopAutoPlay();
+        }
+
+        function triggerStepAnimation(step) {
+            setTimeout(() => {
+                if (step === 2) {
+                    const d = document.getElementById('da-die'), a = document.getElementById('da-adhesive'),
+                        ar = document.getElementById('da-arrow'), ah = document.getElementById('da-arrowhead');
+                    if (d) d.style.transform = 'translateY(0px)';
+                    if (a) a.style.opacity = '1';
+                    if (ar) ar.style.opacity = '1';
+                    if (ah) ah.style.opacity = '1';
+                } else if (step === 3) {
+                    ['gold-ball-1', 'gold-ball-2'].forEach(id => { const el = document.getElementById(id); if (el) el.style.opacity = '1'; });
+                    ['wb-wire-1', 'wb-wire-2', 'wb-wire-3', 'wb-wire-4'].forEach((id, i) => {
+                        const w = document.getElementById(id);
+                        if (w) setTimeout(() => w.style.strokeDashoffset = '0', i * 200);
+                    });
+                } else if (step === 4) {
+                    const m = document.getElementById('mold-process'), h = document.getElementById('mold-process-highlight'),
+                        tl = document.getElementById('thickness-line'), tt = document.getElementById('thickness-text');
+                    if (m) setTimeout(() => m.style.transform = 'scale(1)', 100);
+                    if (h) setTimeout(() => h.style.opacity = '1', 900);
+                    if (tl) setTimeout(() => tl.style.opacity = '1', 1000);
+                    if (tt) setTimeout(() => tt.style.opacity = '1', 1000);
+                } else if (step === 5) {
+                    ['pin-l1', 'pin-l2', 'pin-r1', 'pin-r2'].forEach((id, i) => {
+                        const p = document.getElementById(id);
+                        if (p) setTimeout(() => p.style.strokeDashoffset = '0', i * 150);
+                    });
+                    ['angle-arc-l', 'angle-label-l', 'angle-arc-r', 'angle-label-r'].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) setTimeout(() => el.style.opacity = '1', 600);
+                    });
+                    const mt = document.getElementById('marking-text'), ms = document.getElementById('marking-sub');
+                    if (mt) setTimeout(() => mt.style.opacity = '1', 700);
+                    if (ms) setTimeout(() => ms.style.opacity = '1', 1000);
+                }
+            }, 50);
+        }
+
+        function stopAutoPlay() {
+            isPlaying = false; if (playInterval) { clearInterval(playInterval); playInterval = null; }
+            const btn = document.getElementById('play-animation'); if (btn) { btn.innerHTML = '<i class="fa fa-play mr-2"></i>自动播放'; btn.classList.remove('bg-red-500'); btn.classList.add('bg-primary'); }
+        }
+        document.querySelectorAll('.process-step-btn').forEach((b, i) => b.addEventListener('click', () => { stopAutoPlay(); if (i + 1 !== currentStep) goToStep(i + 1); }));
+        document.getElementById('prev-step').addEventListener('click', () => { stopAutoPlay(); if (currentStep > 1) goToStep(currentStep - 1); });
+        document.getElementById('next-step').addEventListener('click', () => { stopAutoPlay(); if (currentStep < totalSteps) goToStep(currentStep + 1); });
+        document.getElementById('play-animation').addEventListener('click', function() {
+            if (isPlaying) { stopAutoPlay(); return; }
+            if (currentStep === totalSteps) goToStep(1);
+            isPlaying = true;
+            this.innerHTML = '<i class="fa fa-pause mr-2"></i>暂停播放';
+            this.classList.remove('bg-primary'); this.classList.add('bg-red-500');
+            playInterval = setInterval(() => { if (currentStep < totalSteps) goToStep(currentStep + 1); else stopAutoPlay(); }, 3500);
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowLeft') { stopAutoPlay(); if (currentStep > 1) goToStep(currentStep - 1); }
+            else if (e.key === 'ArrowRight') { stopAutoPlay(); if (currentStep < totalSteps) goToStep(currentStep + 1); }
+            else if (e.key === ' ') { e.preventDefault(); document.getElementById('play-animation').click(); }
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            const s1 = document.getElementById('step-1'); if (s1) { s1.classList.remove('hidden'); s1.classList.add('flex'); }
+            document.getElementById('prev-step').disabled = true;
+        });
+    </script>
+</body>
+</html>
